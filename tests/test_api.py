@@ -5,9 +5,9 @@ import time
 
 import numpy as np
 import pytest
-from PIL import Image
 from fastapi.testclient import TestClient
-from httpx import AsyncClient, ASGITransport
+from httpx import ASGITransport, AsyncClient
+from PIL import Image
 
 from src.api.main import app
 

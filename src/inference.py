@@ -3,7 +3,7 @@ from pathlib import Path
 import numpy as np
 import timm
 import torch
-import torch.nn as nn
+from torch import nn
 
 from src.config import MODELS_DIR
 from src.data.preprocessing import preprocess_pipeline

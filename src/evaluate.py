@@ -14,7 +14,7 @@ from sklearn.metrics import cohen_kappa_score
 from tqdm import tqdm
 
 from src.config import IMG_DIR, SPLITS_DIR
-from src.inference import InferencePipeline, REG_MODEL_PATH, CLF_MODEL_PATH, DEVICE
+from src.inference import CLF_MODEL_PATH, DEVICE, REG_MODEL_PATH, InferencePipeline
 
 if __name__ == "__main__":
     test_df = pd.read_csv(SPLITS_DIR / "test_split.csv")
@@ -26,9 +26,9 @@ if __name__ == "__main__":
     preds = []
 
     for row in tqdm(test_df.itertuples(), total=len(test_df), desc="Inference"):
-        img_path = IMG_DIR / f"{getattr(row, 'id_code')}.png"
+        img_path = IMG_DIR / f"{row.id_code}.png"
         result = inference_pipeline.predict_single(img_path)
-        targets.append(getattr(row, "diagnosis"))
+        targets.append(row.diagnosis)
         preds.append(result["predicted_class"])
 
     qwk = cohen_kappa_score(targets, preds, weights='quadratic')

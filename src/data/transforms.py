@@ -1,5 +1,6 @@
 from torchvision import transforms
 
+
 def get_transforms(split: str = "train") -> transforms.Compose:
     """
     Get transforms for a given split.

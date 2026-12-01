@@ -6,7 +6,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
 from src.api.routes import router
-from src.inference import InferencePipeline, REG_MODEL_PATH, CLF_MODEL_PATH, DEVICE
+from src.inference import CLF_MODEL_PATH, DEVICE, REG_MODEL_PATH, InferencePipeline
 
 # Configure logging
 logging.basicConfig(
