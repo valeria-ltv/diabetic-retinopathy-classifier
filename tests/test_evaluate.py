@@ -95,3 +95,27 @@ def test_evaluate_regression_transforms_and_weighted_loss() -> None:
     assert np.array_equal(targets, np.array([0, 2, 3, 5], dtype=np.int64))
     assert outputs.shape == (4,)
     assert np.allclose(outputs, np.array([0.0, 2.0, 3.0, 4.0], dtype=np.float32))
+
+
+def test_evaluate_sets_model_to_evaluation_mode():
+    """Verify that evaluate() sets the model to evaluation mode and keeps it there."""
+    model = _SimpleEvalNet(in_features=1, out_features=1)
+    model.train()
+
+    batches = [
+        {
+            "image": torch.tensor([[1.0], [2.0]]),
+            "label": torch.tensor([1, 2], dtype=torch.int64),
+        }
+    ]
+
+    evaluate(
+        model=model,
+        data_loader=batches,
+        loss_fn=nn.MSELoss(),
+        device="cpu",
+        prepare_targets=lambda t: t.float(),
+        prepare_outputs=lambda o: o.squeeze(-1),
+    )
+
+    assert model.training is False
