@@ -29,6 +29,7 @@ def make_dummy_prediction() -> dict:
 
 class MockPipeline:
     """Lightweight mock pipeline to simulate model inference without weights."""
+
     def predict_single(self, image_path):
         global active_calls, max_active_calls
         active_calls += 1
@@ -52,7 +53,7 @@ def mock_generate_explanations(image_path, pipeline):
         "prediction": make_dummy_prediction(),
         "preprocessed": dummy_arr,
         "cam_clf": dummy_arr,
-        "cam_reg": dummy_arr
+        "cam_reg": dummy_arr,
     }
 
 
@@ -93,8 +94,7 @@ def test_upload_invalid_file():
     """Verify non-image uploads are rejected with 400."""
     client = TestClient(app)
     response = client.post(
-        "/predict",
-        files={"file": ("test.txt", b"not an image content", "text/plain")}
+        "/predict", files={"file": ("test.txt", b"not an image content", "text/plain")}
     )
     assert response.status_code == 400
     assert "Invalid image file" in response.json()["detail"]
@@ -104,13 +104,13 @@ def test_predict_file_too_large(monkeypatch):
     """Verify files exceeding MAX_FILE_SIZE are rejected with 413."""
     # Temporarily lower the upload limit so a small payload triggers 413
     import src.api.routes as routes_module
+
     monkeypatch.setattr(routes_module, "MAX_FILE_SIZE", 5)
 
     client = TestClient(app)
     large_data = b"1234567890"
     response = client.post(
-        "/predict",
-        files={"file": ("large.png", large_data, "image/png")}
+        "/predict", files={"file": ("large.png", large_data, "image/png")}
     )
     assert response.status_code == 413
     assert "File is too large" in response.json()["detail"]
@@ -118,6 +118,7 @@ def test_predict_file_too_large(monkeypatch):
 
 def test_internal_server_error_handler(monkeypatch):
     """Verify unexpected inference exceptions return a 500 response."""
+
     def broken_predict(image_path):
         raise RuntimeError("Unexpected CUDA/PyTorch failure")
 
@@ -125,8 +126,7 @@ def test_internal_server_error_handler(monkeypatch):
     client = TestClient(app, raise_server_exceptions=False)
 
     response = client.post(
-        "/predict",
-        files={"file": ("test.png", create_test_image_bytes(), "image/png")}
+        "/predict", files={"file": ("test.png", create_test_image_bytes(), "image/png")}
     )
     assert response.status_code == 500
 
@@ -139,7 +139,9 @@ async def test_predict_lock():
     """Verify concurrent /predict requests run one at a time under model_lock."""
     img_bytes = create_test_image_bytes()
 
-    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://test"
+    ) as ac:
         # Send 5 requests simultaneously
         tasks = [
             ac.post("/predict", files={"file": ("test.png", img_bytes, "image/png")})
@@ -158,11 +160,16 @@ async def test_predict_lock():
 async def test_explain_lock(monkeypatch):
     """Verify concurrent /explain requests run one at a time under model_lock and return PNGs."""
     import src.api.routes as routes_module
-    monkeypatch.setattr(routes_module, "generate_explanations", mock_generate_explanations)
+
+    monkeypatch.setattr(
+        routes_module, "generate_explanations", mock_generate_explanations
+    )
 
     img_bytes = create_test_image_bytes()
 
-    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://test"
+    ) as ac:
         tasks = [
             ac.post("/explain", files={"file": ("test.png", img_bytes, "image/png")})
             for _ in range(5)
@@ -195,8 +202,12 @@ async def test_lock_released_after_error(monkeypatch):
 
     transport = ASGITransport(app=app, raise_app_exceptions=False)
     async with AsyncClient(transport=transport, base_url="http://test") as ac:
-        r1 = await ac.post("/predict", files={"file": ("1.png", img_bytes, "image/png")})
-        r2 = await ac.post("/predict", files={"file": ("2.png", img_bytes, "image/png")})
+        r1 = await ac.post(
+            "/predict", files={"file": ("1.png", img_bytes, "image/png")}
+        )
+        r2 = await ac.post(
+            "/predict", files={"file": ("2.png", img_bytes, "image/png")}
+        )
 
     assert r1.status_code == 500
     assert r2.status_code == 200

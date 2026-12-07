@@ -14,19 +14,27 @@ class _SimpleEvalNet(nn.Module):
         self.fc = nn.Linear(in_features, out_features)
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
-        return self.fc(x.view(x.size(0), -1)) # Flatten input to (batch_size, in_features)
+        return self.fc(
+            x.view(x.size(0), -1)
+        )  # Flatten input to (batch_size, in_features)
 
 
 def test_evaluate_classification_varied_batches() -> None:
     """Check classification output shapes and handling of a single-sample last batch."""
     torch.manual_seed(0)
 
-    model = _SimpleEvalNet(in_features=32*32, out_features=5)
+    model = _SimpleEvalNet(in_features=32 * 32, out_features=5)
     model.eval()
 
     batches = [
-        {"image": torch.randn(8, 32, 32), "label": torch.tensor([0, 1, 0, 3, 2, 4, 1, 0], dtype=torch.int64)},
-        {"image": torch.randn(1, 32, 32), "label": torch.tensor([1], dtype=torch.int64)},
+        {
+            "image": torch.randn(8, 32, 32),
+            "label": torch.tensor([0, 1, 0, 3, 2, 4, 1, 0], dtype=torch.int64),
+        },
+        {
+            "image": torch.randn(1, 32, 32),
+            "label": torch.tensor([1], dtype=torch.int64),
+        },
     ]
 
     loss, targets, outputs = evaluate(
@@ -57,14 +65,14 @@ def test_evaluate_regression_transforms_and_weighted_loss() -> None:
     batches = [
         {
             "image": torch.tensor([[-2.0], [0.0], [1.0]]),
-            # The expected outputs for inputs -2.0, 0.0, and 1.0 are 0.0, 2.0, and 3.0, respectively.
+            # Expected outputs for inputs -2.0, 0.0, and 1.0 are 0.0, 2.0, and 3.0, respectively.
             "label": torch.tensor([0, 2, 3], dtype=torch.int64),
         },
         {
             "image": torch.tensor([[2.0]]),
-            # The expected output for input 2.0 is 4.0, but the label is set to 5 
+            # Expected output for input 2.0 is 4.0, but label is set to 5
             # to test that loss is computed correctly (as weighted average).
-            "label": torch.tensor([5], dtype=torch.int64), 
+            "label": torch.tensor([5], dtype=torch.int64),
         },
     ]
 
@@ -78,7 +86,7 @@ def test_evaluate_regression_transforms_and_weighted_loss() -> None:
     )
 
     assert isinstance(loss, float)
-    # The expected loss is computed as follows:
+    # Expected loss is computed as follows:
     # For the first batch: (0-0)^2 + (2-2)^2 + (3-3)^2 = 0
     # For the second batch: (4-5)^2 = 1
     # Total loss = (0 * 3 + 1 * 1) / (3 + 1) = 1 / 4 = 0.25
