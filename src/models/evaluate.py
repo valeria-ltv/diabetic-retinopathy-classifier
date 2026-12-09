@@ -14,7 +14,7 @@ def evaluate(model: nn.Module,
              prepare_outputs: Callable[[torch.Tensor], torch.Tensor]) -> tuple[float, np.ndarray, np.ndarray]:
     """
     Evaluate the model on the given dataset.
-    Sets the model to training mode and leaves it in that state.
+    Sets the model to evaluation mode and leaves it in that state.
     
     Args:
         model (nn.Module): The PyTorch model to evaluate.
