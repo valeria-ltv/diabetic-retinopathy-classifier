@@ -19,7 +19,7 @@ class _SimpleTrainNet(nn.Module):
 
 
 def test_train_weighted_loss():
-    """Check that the training function computes a weighted loss correctly."""
+    """Verify that the training function computes a weighted loss correctly."""
     model = _SimpleTrainNet(in_features=1, out_features=1)
 
     with torch.no_grad():

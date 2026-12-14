@@ -20,7 +20,7 @@ class _SimpleEvalNet(nn.Module):
 
 
 def test_evaluate_classification_varied_batches() -> None:
-    """Check classification output shapes and handling of a single-sample last batch."""
+    """Verify classification output shapes and handling of a single-sample last batch."""
     torch.manual_seed(0)
 
     model = _SimpleEvalNet(in_features=32 * 32, out_features=5)
@@ -53,7 +53,7 @@ def test_evaluate_classification_varied_batches() -> None:
 
 
 def test_evaluate_regression_transforms_and_weighted_loss() -> None:
-    """Check output squeezing, target preservation, expected output values, and weighted loss."""
+    """Verify output squeezing, target preservation, expected output values, and weighted loss."""
     model = _SimpleEvalNet(in_features=1, out_features=1)
 
     with torch.no_grad():
