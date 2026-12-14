@@ -8,6 +8,7 @@ from torch import nn
 from src.config import MODELS_DIR
 from src.data.preprocessing import preprocess_pipeline
 from src.data.transforms import get_transforms
+from src.models.postprocessing import apply_thresholds
 
 REG_MODEL_PATH = MODELS_DIR / "effnetb0_reg.pth"
 CLF_MODEL_PATH = MODELS_DIR / "effnetb0_clf.pth"
@@ -81,19 +82,6 @@ class InferencePipeline:
         return net
 
 
-    def _apply_thresholds(self, scores: np.ndarray, thresholds: list[float]) -> np.ndarray:
-        """
-        Applies thresholds to scores.
-
-        Args:
-            scores (np.ndarray): Scores to apply thresholds to.
-            thresholds (list[float]): Thresholds to apply to scores.
-
-        Returns:
-            np.ndarray
-        """
-        return np.digitize(scores, thresholds)
-
     @torch.no_grad()
     def predict_single(self, img_path: str | Path) -> dict:
         """
@@ -126,7 +114,7 @@ class InferencePipeline:
 
         # Hybrid Ensemble
         ensemble_score = self.w * class_score + (1 - self.w) * reg_pred
-        final_class = int(self._apply_thresholds(np.array([ensemble_score]), self.thresholds)[0])
+        final_class = int(apply_thresholds(np.array([ensemble_score]), self.thresholds)[0])
 
         return {
             "regression_pred": reg_pred,
