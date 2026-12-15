@@ -21,7 +21,6 @@ def make_dummy_prediction() -> dict:
     return {
         "regression_pred": 0.42,
         "classification_probs": probs,
-        "class_score": 0.42,
         "ensemble_score": 0.42,
         "predicted_class": 0,
     }
