@@ -19,6 +19,42 @@ def apply_thresholds(scores: np.ndarray, thresholds: list[float]) -> np.ndarray:
     return np.digitize(scores, thresholds)
 
 
+def ensemble_score(probs_clf: np.ndarray, raw_pred_reg: np.ndarray | float, w: float) -> np.ndarray | float:
+    """
+    Blend classification expected value and regression output into one score.
+
+    Supports both batched inputs (multiple samples) and single-sample inputs.
+
+    Args:
+        probs_clf (np.ndarray): Post-softmax classification probabilities 
+            summing to 1 along the last axis. Class indices are assumed to 
+            correspond directly to ordinal retinopathy severity grades (`0` to `C - 1`). 
+            Expected shape is `(N, C)` for a batch of `N` samples or `(C,)`
+            for a single sample, where `C` is the number of classes.
+        raw_pred_reg (np.ndarray | float): Raw regression prediction(s).
+            Expected shape is `(N,)` for a batch or a scalar (`float` / 0D array) 
+            for a single sample.
+        w (float): Weight for the classification score in the ensemble (typically in [0, 1]).
+
+    Returns:
+        np.ndarray | float: Continuous (pre-thresholding) ensemble score(s). 
+            Returns a 1D array of shape `(N,)` if batched inputs are provided, 
+            or a scalar (`np.floating`) for a single sample.
+    
+    Raises:
+        ValueError: If `raw_pred_reg` shape does not match the batch size of `probs_clf`
+            (e.g., has shape `(N, 1)` instead of `(N,)`).
+    """
+    if np.shape(raw_pred_reg) != probs_clf.shape[:-1]:
+        raise ValueError(
+            f"Expected `raw_pred_reg` shape {probs_clf.shape[:-1]}, "
+            f"got {np.shape(raw_pred_reg)}."
+        )
+    
+    class_values = np.arange(probs_clf.shape[-1])
+    class_score = np.sum(probs_clf * class_values, axis=-1)
+    return w * class_score + (1 - w) * raw_pred_reg
+
 
 class ThresholdOptimizer:
     """
