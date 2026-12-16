@@ -3,7 +3,7 @@ import pytest
 import torch
 from torch import nn
 
-from src.models.evaluate import evaluate
+from src.models.evaluate import evaluate, predict_raw
 
 
 class _SimpleEvalNet(nn.Module):
@@ -118,4 +118,33 @@ def test_evaluate_sets_model_to_evaluation_mode():
         prepare_outputs=lambda o: o.squeeze(-1),
     )
 
+    assert model.training is False
+
+
+def test_predict_raw_shapes_and_eval_mode() -> None:
+    """Verify output shapes for non-divisible batches and eval mode."""
+    torch.manual_seed(0)
+    model = _SimpleEvalNet(in_features=2, out_features=3)
+    model.train()
+
+    batches = [
+        {
+            "image": torch.tensor([[1.0, 2.0], [3.0, 4.0], [5.0, 6.0]]),
+            "label": torch.tensor([0, 1, 2], dtype=torch.int64),
+        },
+        {
+            "image": torch.tensor([[7.0, 8.0], [9.0, 10.0], [11.0, 12.0]]),
+            "label": torch.tensor([1, 0, 2], dtype=torch.int64),
+        },
+        {
+            "image": torch.tensor([[13.0, 14.0]]),
+            "label": torch.tensor([1], dtype=torch.int64),
+        },
+    ]
+
+    targets, outputs = predict_raw(model=model, data_loader=batches, device="cpu")
+
+    assert targets.shape == (7,)
+    assert outputs.shape == (7, 3)
+    assert np.array_equal(targets, np.array([0, 1, 2, 1, 0, 2, 1], dtype=np.int64))
     assert model.training is False

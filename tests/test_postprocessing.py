@@ -6,11 +6,35 @@ from src.models.postprocessing import (
     ThresholdOptimizer,
     apply_thresholds,
     ensemble_score,
+    logits_to_probs_and_preds,
 )
 
 
+def test_logits_to_probs_and_preds():
+    """Verify output shapes, row-wise probability sums, probabilities, and argmax predictions."""
+    logits = np.array([[2.0, 1.0, 0.1],
+                       [0.2, 3.5, 0.4],], dtype=np.float32)
+    # Expected probs and preds are computed as follows:
+    # 1st example: logits = [2.0, 1.0, 0.1]
+    #              exp values: [exp(2.0), exp(1.0), exp(0.1)] ≈ [7.3891, 2.7183, 1.1052]
+    #              sum ≈ 11.2126
+    #              probs ≈ [0.6590, 0.2424, 0.0986] -> argmax = 0
+    #
+    # 2nd example: logits = [0.2, 3.5, 0.4]
+    #              exp values: [exp(0.2), exp(3.5), exp(0.4)] ≈ [1.2214, 33.1155, 1.4918]
+    #              sum ≈ 35.8287
+    #              probs ≈ [0.0341, 0.9243, 0.0416] -> argmax = 1
+    probs, preds = logits_to_probs_and_preds(logits)
+
+    assert probs.shape == (2, 3)
+    assert preds.shape == (2,)
+    np.testing.assert_allclose(probs.sum(axis=1), np.ones(2), rtol=1e-5)
+    np.testing.assert_allclose(probs, [[0.6590, 0.2424, 0.0986], [0.0341, 0.9243, 0.0416]], rtol=1e-3)
+    np.testing.assert_array_equal(preds, np.array([0, 1]))
+
+
 def test_apply_thresholds_edge_cases():
-    """Verifies that the apply_thresholds function correctly applies thresholds to scores."""
+    """Verify that the apply_thresholds function correctly applies thresholds to scores on edge cases."""
     scores = np.array([0, 0.5, 1.5, 2.5, 3.5, 4])
     thresholds = [0.5, 1.5, 2.5, 3.5]
     expected_output = np.array([0, 1, 2, 3, 4, 4])
@@ -20,10 +44,7 @@ def test_apply_thresholds_edge_cases():
 
 
 def test_threshold_lists_are_independent():
-    """
-    Verifies that the initial_thresholds and best_thresholds 
-    are independent from each other and across instances.
-    """
+    """Verify initial_thresholds and best_thresholds do not share mutable state or instances."""
     opt1 = ThresholdOptimizer()
     opt2 = ThresholdOptimizer()
 
@@ -33,9 +54,7 @@ def test_threshold_lists_are_independent():
 
 
 def test_threshold_optimizer_fit():
-    """
-    Verifies that the ThresholdOptimizer class correctly optimizes thresholds.
-    """
+    """Verify QWK improves and thresholds shift upward after fitting on shifted scores."""
     rng = np.random.default_rng(42)
     targets = np.repeat(np.arange(5), 10) # 50 examples, 10 for each class 0..4
     shift = 0.4
@@ -56,9 +75,7 @@ def test_threshold_optimizer_fit():
 
 
 def test_ensemble_score_batch():
-    """
-    Verifies that the ensemble_score function correctly computes scores for a batch.
-    """
+    """Verify ensemble_score computation for a batch of classification probabilities and regression scores."""
     probs_clf = np.array([[0.1, 0.2, 0.3, 0.4],
                           [0.3, 0.3, 0.2, 0.2],
                           [0.25, 0.25, 0.25, 0.25]])
@@ -77,9 +94,7 @@ def test_ensemble_score_batch():
 
 
 def test_ensemble_score_single_example():
-    """
-    Verifies that the ensemble_score function correctly computes scores for a single example.
-    """
+    """Verify ensemble_score returns a scalar result for a single sample."""
     probs_clf = np.array([0.1, 0.2, 0.3, 0.4])
     raw_pred_reg = 1.5
     w = 0.6

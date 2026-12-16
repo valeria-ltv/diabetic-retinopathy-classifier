@@ -1,11 +1,30 @@
 import numpy as np
 from scipy.optimize import minimize
+from scipy.special import softmax
 from sklearn.metrics import cohen_kappa_score
+
+
+def logits_to_probs_and_preds(logits: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """
+    Convert raw class logits of shape (N, C) into probabilities and argmax class indices.
+
+    Args:
+        logits (np.ndarray): Array of raw class scores (logits) of shape `(N, C)`, 
+            where `N` is the number of samples and `C` is the number of classes.
+    
+    Returns:
+        tuple[np.ndarray, np.ndarray]: A tuple `(probs, preds)` containing:
+            - `probs`: Array of class probabilities of shape `(N, C)`.
+            - `preds`: Array of predicted class indices of shape `(N,)`.
+    """
+    probs = softmax(logits, axis=1)
+    preds = np.argmax(logits, axis=1)
+    return probs, preds
 
 
 def apply_thresholds(scores: np.ndarray, thresholds: list[float]) -> np.ndarray:
     """
-    Applies thresholds to scores. At edges, the function assigns the next higher integer value. 
+    Apply thresholds to scores. At edges, the function assigns the next higher integer value. 
     For example, if thresholds are [0.5, 1.5, 2.5, 3.5] and scores are [0.5, 1.5, 2.5], then
     the output will be [1, 2, 3].
 
@@ -14,7 +33,8 @@ def apply_thresholds(scores: np.ndarray, thresholds: list[float]) -> np.ndarray:
         thresholds (list[float]): Thresholds to apply to scores.
 
     Returns:
-        np.ndarray
+        np.ndarray: Integer array of bin indices with the same shape 
+            as `scores` and values in `0..len(thresholds)`.
     """
     return np.digitize(scores, thresholds)
 

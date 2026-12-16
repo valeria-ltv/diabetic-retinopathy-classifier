@@ -31,10 +31,10 @@ def evaluate(model: nn.Module,
             Must match the preparation used in `train`. 
     
     Returns:
-        tuple[float, np.ndarray, np.ndarray]: A tuple containing:
-            - Average loss over the dataset.
-            - Array of original dataset labels.
-            - Array of prepared model predictions after `prepare_outputs`.
+        tuple[float, np.ndarray, np.ndarray]: A tuple `(avg_val_loss, targets, outputs)` containing:
+            - `avg_val_loss`: Average loss over the dataset.
+            - `targets`: Array of original dataset labels.
+            - `outputs`: Array of prepared model predictions after `prepare_outputs`.
     """
     model.eval()
     val_loss = 0.0
@@ -62,3 +62,44 @@ def evaluate(model: nn.Module,
     targets = np.concatenate(targets, axis=0)
     outputs = np.concatenate(outputs, axis=0)
     return avg_val_loss, targets, outputs
+
+
+def predict_raw(model: nn.Module, 
+                data_loader: DataLoader,
+                device: str) -> tuple[np.ndarray, np.ndarray]:
+    """
+    Run inference and return dataset labels and raw model outputs as NumPy arrays.
+
+    Sets the model to `device` and evaluation mode, leaving
+    it in evaluation mode. Does not apply postprocessing 
+    (such as softmax, argmax, squeeze, round, or clamp).
+
+    Args:
+        model (nn.Module): The PyTorch model to make predictions.
+        data_loader (DataLoader): DataLoader for the dataset.
+        device (str): Device to run the predictions on (e.g., 'cpu' or 'cuda').
+    
+    Returns:
+        tuple[np.ndarray, np.ndarray]: A tuple `(targets, outputs)` containing:
+            - `targets`: Array of original dataset labels, shape `(N,)`.
+            - `outputs`: Array of raw model outputs, shape `(N, C)` for
+               classification (logits) or `(N, 1)` for regression.
+    """
+    model.to(device)
+    model.eval()
+    outputs = []
+    targets = []
+
+    with torch.no_grad():
+        for batch in data_loader:
+            images = batch["image"].to(device)
+            labels = batch["label"].to(device)
+
+            out = model(images)
+
+            outputs.append(out.cpu().numpy())
+            targets.append(labels.cpu().numpy())
+
+    targets = np.concatenate(targets, axis=0)
+    outputs = np.concatenate(outputs, axis=0)
+    return targets, outputs
