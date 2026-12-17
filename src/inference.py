@@ -5,14 +5,10 @@ import timm
 import torch
 from torch import nn
 
-from src.config import MODELS_DIR
 from src.data.preprocessing import preprocess_pipeline
 from src.data.transforms import get_transforms
 from src.models.postprocessing import apply_thresholds, ensemble_score
 
-REG_MODEL_PATH = MODELS_DIR / "effnetb0_reg.pth"
-CLF_MODEL_PATH = MODELS_DIR / "effnetb0_clf.pth"
-DEVICE = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
 
 class ModelWrapper(nn.Module):
     """

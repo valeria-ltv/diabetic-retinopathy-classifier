@@ -13,8 +13,8 @@ import pandas as pd
 from sklearn.metrics import cohen_kappa_score
 from tqdm import tqdm
 
-from src.config import IMG_DIR, SPLITS_DIR
-from src.inference import CLF_MODEL_PATH, DEVICE, REG_MODEL_PATH, InferencePipeline
+from src.config import CLF_MODEL_PATH, DEVICE, IMG_DIR, REG_MODEL_PATH, SPLITS_DIR
+from src.inference import InferencePipeline
 
 if __name__ == "__main__":
     test_df = pd.read_csv(SPLITS_DIR / "test_split.csv")

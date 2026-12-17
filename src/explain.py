@@ -24,7 +24,7 @@ def generate_explanations(img_path: str | Path,
         img_path (str | Path): Path to the image used for inference.
         inference_pipeline (src.inference.InferencePipeline): Initialized inference pipeline
             containing both models and ensemble weights.
-        use_smoothing (bool, optional): WheWhether to apply eigen-smoothing to remove noise
+        use_smoothing (bool, optional): Whether to apply eigen-smoothing to remove noise
             from the Grad-CAM heatmaps. Defaults to True.
 
     Returns:
