@@ -3,15 +3,12 @@ from pathlib import Path
 import numpy as np
 import timm
 import torch
-import torch.nn as nn
+from torch import nn
 
-from src.config import MODELS_DIR
 from src.data.preprocessing import preprocess_pipeline
 from src.data.transforms import get_transforms
+from src.models.postprocessing import apply_thresholds, ensemble_score
 
-REG_MODEL_PATH = MODELS_DIR / "effnetb0_reg.pth"
-CLF_MODEL_PATH = MODELS_DIR / "effnetb0_clf.pth"
-DEVICE = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
 
 class ModelWrapper(nn.Module):
     """
@@ -81,19 +78,6 @@ class InferencePipeline:
         return net
 
 
-    def _apply_thresholds(self, scores: np.ndarray, thresholds: list[float]) -> np.ndarray:
-        """
-        Applies thresholds to scores.
-
-        Args:
-            scores (np.ndarray): Scores to apply thresholds to.
-            thresholds (list[float]): Thresholds to apply to scores.
-
-        Returns:
-            np.ndarray
-        """
-        return np.digitize(scores, thresholds)
-
     @torch.no_grad()
     def predict_single(self, img_path: str | Path) -> dict:
         """
@@ -105,7 +89,6 @@ class InferencePipeline:
 
         Returns:
             dict: Dictionary containing raw regression prediction, classification probabilities,
-                class score (expected value derived from classification probabilities),
                 ensemble score (linear combination of class score and regression prediction),
                 and predicted class.
         """
@@ -120,18 +103,13 @@ class InferencePipeline:
         clf_logits = self.model_clf(tensor)
         probs = torch.softmax(clf_logits, dim=1).cpu().numpy()[0]
 
-        # Calculate expected value (soft score) from classification probabilities
-        class_values = np.array([0, 1, 2, 3, 4])
-        class_score = np.sum(probs * class_values)
-
         # Hybrid Ensemble
-        ensemble_score = self.w * class_score + (1 - self.w) * reg_pred
-        final_class = int(self._apply_thresholds(np.array([ensemble_score]), self.thresholds)[0])
+        score = ensemble_score(probs, reg_pred, w=self.w)
+        final_class = int(apply_thresholds(np.array([score]), self.thresholds)[0])
 
         return {
             "regression_pred": reg_pred,
             "classification_probs": probs.tolist(),
-            "class_score": class_score,
-            "ensemble_score": ensemble_score,
+            "ensemble_score": score,
             "predicted_class": final_class
         }

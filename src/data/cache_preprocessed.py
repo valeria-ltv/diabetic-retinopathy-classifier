@@ -8,7 +8,7 @@ import numpy as np
 import pandas as pd
 from tqdm import tqdm
 
-from src.config import RAW_DIR, PROCESSED_DIR
+from src.config import PROCESSED_DIR, RAW_DIR
 from src.data.preprocessing import preprocess_pipeline
 
 INPUT_DIR = RAW_DIR / "train_images"
@@ -43,10 +43,10 @@ def process_single_image(img_id: str) -> str:
         cv2.imwrite(str(temp_path), processed_image_bgr)
         os.replace(str(temp_path), str(output_path))
         return "success"
-    except Exception as e:
+    except (OSError, ValueError, TypeError) as e:
         print(f"Error processing image {img_id}.png: {e}")
         if temp_path.exists():
-            with contextlib.suppress(Exception):
+            with contextlib.suppress(OSError):
                 temp_path.unlink()
         return "failure"
 

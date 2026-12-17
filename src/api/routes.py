@@ -7,10 +7,10 @@ from collections.abc import AsyncIterator
 from pathlib import Path
 
 import numpy as np
+from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile
 from PIL import Image
-from fastapi import APIRouter, File, UploadFile, HTTPException, Request, Depends
 
-from src.api.schemas import PredictionResponse, ExplainedPredictionResponse
+from src.api.schemas import ExplainedPredictionResponse, PredictionResponse
 from src.explain import generate_explanations
 from src.inference import InferencePipeline
 
@@ -147,8 +147,10 @@ async def predict_image(request: Request,
             - "filename" (str): The name of the uploaded file.
             - "prediction" (dict): The prediction for the uploaded file.
     """
-    async with validate_and_save_upload(file) as temp_path:
-        async with request.app.state.model_lock:
+    async with (
+        validate_and_save_upload(file) as temp_path,
+        request.app.state.model_lock,
+    ):
             # Separate thread to avoid blocking main event loop
             prediction_result = await asyncio.to_thread(
                 pipeline.predict_single, temp_path
@@ -178,8 +180,10 @@ async def explain(request: Request,
             - "classifier_cam" (str): Base64-encoded PNG of the Grad-CAM map for the classifier model (predicted class).
             - "regressor_cam" (str): Base64-encoded PNG of the Grad-CAM map for the regressor model (severity score).
     """
-    async with validate_and_save_upload(file) as temp_path:
-        async with request.app.state.model_lock:
+    async with (
+        validate_and_save_upload(file) as temp_path,
+        request.app.state.model_lock,
+    ):
             # Separate thread to avoid blocking main event loop
             explanations = await asyncio.to_thread(
                 generate_explanations, temp_path, pipeline
