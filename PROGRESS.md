@@ -109,3 +109,10 @@
 - Containerized FastAPI service (`Dockerfile`, `compose.yaml`, `.dockerignore`) with external `./models` volume mount
 - Published `:latest` and `:with-weights` images to Docker Hub
 - Completed `README.md` with project overview and deployment instructions
+
+## 17-12-2026 — Refactoring training, evaluation, and postprocessing
+- Moved `train`, `evaluate`, `predict_raw`, and `postprocessing` utilities (`ThresholdOptimizer`, `ensemble_score`, `logits_to_probs_and_preds`) into `src/models/`.
+- Moved model constants to `config.py`, and moved `src/evaluate.py` to `scripts/evaluate_ensemble.py`.
+- Consolidated the ensemble formula (previously duplicated across four notebook cells and `predict_single`) into `ensemble_score`.
+- API response schema: removed `class_score` from `PredictionDetails`
+- QWK on test reproduced: 0.884.
